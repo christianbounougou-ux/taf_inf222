@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mon Blog INF222</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: auto; padding: 20px; background-color: #f4f4f9; }
+        h1, h2 { color: #333; }
+        .form-group { margin-bottom: 15px; background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        input, textarea { width: 100%; padding: 8px; margin-top: 5px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+        button { background-color: #28a745; color: white; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; }
+        button:hover { background-color: #218838; }
+        .search-box { margin: 20px 0; display: flex; gap: 10px; }
+        .article-card { background: white; padding: 15px; margin-bottom: 15px; border-radius: 8px; border-left: 5px solid #007bff; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .tag { background: #eee; padding: 2px 8px; border-radius: 10px; font-size: 0.8em; margin-right: 5px; }
+    </style>
+</head>
+<body>
+
+    <h1>Gestion du Blog (TAF 1)</h1>
+
+    <div class="form-group">
+        <h2>Ajouter un article</h2>
+        <input type="text" id="titre" placeholder="Titre de l'article">
+        <textarea id="contenu" placeholder="Contenu de l'article"></textarea>
+        <input type="text" id="auteur" placeholder="Nom de l'auteur">
+        <input type="text" id="categorie" placeholder="Catégorie (ex: Tech)">
+        <input type="text" id="tags" placeholder="Tags (séparés par des virgules)">
+        <br><br>
+        <button onclick="ajouterArticle()">Publier l'article</button>
+    </div>
+
+    <div class="search-box">
+        <input type="text" id="searchQuery" placeholder="Rechercher un article...">
+        <button style="background-color: #007bff;" onclick="rechercherArticle()">Rechercher</button>
+        <button style="background-color: #6c757d;" onclick="chargerArticles()">Réinitialiser</button>
+    </div>
+
+    <div id="listeArticles">
+        <h2>Articles récents</h2>
+        <p>Chargement des articles...</p>
+    </div>
+
+    <script>
+        const API_URL = "http://127.0.0.1:8000/api/articles";
+
+        // Charger tous les articles au démarrage
+        async function chargerArticles() {
+            const res = await fetch(API_URL);
+            const articles = await res.json();
+            afficherArticles(articles);
+        }
+
+        // Afficher les articles dans le HTML
+        function afficherArticles(articles) {
+            const div = document.getElementById('listeArticles');
+            div.innerHTML = "<h2>Articles récents</h2>";
+            articles.forEach(art => {
+                div.innerHTML += `
+                    <div class="article-card">
+                        <h3>${art.titre}</h3>
+                        <p>${art.contenu}</p>
+                        <small>Par <b>${art.auteur}</b> dans <i>${art.categorie}</i> - le ${art.date}</small>
+                        <div style="margin-top:10px;">
+                            ${art.tags.map(t => `<span class="tag">${t}</span>`).join('')}
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // Ajouter un article (POST)
+        async function ajouterArticle() {
+            const data = {
+                titre: document.getElementById('titre').value,
+                contenu: document.getElementById('contenu').value,
+                auteur: document.getElementById('auteur').value,
+                categorie: document.getElementById('categorie').value,
+                tags: document.getElementById('tags').value.split(',').map(t => t.trim())
+            };
+
+            const res = await fetch(API_URL + "/", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(data)
+            });
+
+            if (res.ok) {
+                alert("Article ajouté !");
+                chargerArticles();
+            } else {
+                alert("Erreur lors de l'ajout (vérifiez que le titre et l'auteur sont remplis)");
+            }
+        }
+
+        // Rechercher un article (GET /search)
+        async function rechercherArticle() {
+            const q = document.getElementById('searchQuery').value;
+            const res = await fetch(`${API_URL}/search?query=${q}`);
+            const articles = await res.json();
+            afficherArticles(articles);
+        }
+
+        // Initialisation
+        window.onload = chargerArticles;
+    </script>
+</body>
+</html>
